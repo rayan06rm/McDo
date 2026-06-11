@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WorkLog">
+  <meta name="theme-color" content="#0a0a0b">
+  <title>WorkLog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    :root{
+      --bg:#09090b;--bg2:#111113;--bg3:#19191d;--bg4:#222228;--bg5:#2c2c33;
+      --border:rgba(255,255,255,0.05);--border2:rgba(255,255,255,0.09);--border3:rgba(255,255,255,0.16);
+      --text:#f0ece2;--muted:#55555f;--muted2:#363640;
+      --mcdo:#f0a500;--hotel:#00c98d;--web:#8b7ff5;--red:#f06060;
+      --display:'Space Grotesk',sans-serif;--mono:'IBM Plex Mono',monospace;--body:'Inter',sans-serif;
+      --r:10px;
+    }
+    body{font-family:var(--body);background:var(--bg);color:var(--text);min-height:100dvh;overflow-x:hidden}
+    ::-webkit-scrollbar{width:3px;height:3px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+    ::-webkit-scrollbar-thumb:hover{background:var(--muted2)}
+    *{scrollbar-width:thin;scrollbar-color:var(--bg5) transparent}
+    .app{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto}
+    @media(min-width:481px){.app{border-left:1px solid var(--border);border-right:1px solid var(--border)}}
+
+    /* TOP BAR */
+    .topbar{padding:13px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg);position:sticky;top:0;z-index:20}
+    .logo{font-family:var(--display);font-size:17px;letter-spacing:-0.01em;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+    .logo-mark{width:22px;height:22px;display:flex;flex-direction:column;gap:3px;justify-content:center}
+    .logo-mark span{display:block;height:2px;background:var(--text);border-radius:1px}
+    .logo-mark span:nth-child(1){width:100%}
+    .logo-mark span:nth-child(2){width:65%}
+    .logo-mark span:nth-child(3){width:85%}
+    .topbar-right{display:flex;align-items:center;gap:8px}
+    .sync-pill{display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border2);border-radius:20px;padding:4px 10px;font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:0.05em;transition:all 0.3s}
+    .sync-pill.ok{color:#00c98d;border-color:rgba(0,201,141,0.2);background:rgba(0,201,141,0.06)}
+    .sync-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+    .topbar-month{font-family:var(--mono);font-size:10px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:5px 9px;cursor:pointer;outline:none;color:var(--text);-webkit-appearance:none}
+
+    /* LAYOUT */
+    .scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:72px}
+    .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px);background:rgba(10,10,11,0.96);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid var(--border);display:flex;z-index:100}
+    .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:6px 0;border-radius:var(--r);transition:all 0.15s;border:none;background:none;color:var(--muted);flex:1;position:relative}
+    .nav-item.active{color:var(--text)}
+    .nav-item:active{background:var(--bg3)}
+    .nav-item.active::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:2px;background:var(--text);border-radius:0 0 2px 2px}
+    .nav-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+    .nav-label{font-family:var(--mono);font-size:9px;letter-spacing:0.04em}
+    .page{display:none}.page.active{display:block}
+
+    /* HERO */
+    .dash-hero{padding:26px 18px 20px;border-bottom:1px solid var(--border)}
+    .hero-eyebrow{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+    .hero-eyebrow::after{content:'';flex:1;height:1px;background:var(--border)}
+    .dash-amount{font-family:var(--display);font-size:62px;letter-spacing:-0.03em;line-height:0.9;color:var(--text);font-weight:700}
+    .dash-currency{font-family:var(--display);font-size:22px;color:var(--muted);margin-left:3px;vertical-align:super;line-height:1;font-weight:500}
+    .hero-meta{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .hero-chip{display:inline-flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:4px 9px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+    .hero-chip b{color:var(--text);font-weight:500}
+    .projection-bar{margin-top:16px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .proj-label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+    .proj-val{font-family:var(--display);font-size:20px;letter-spacing:-0.02em;color:var(--text);font-weight:700}
+    .proj-divider{width:1px;height:32px;background:var(--border2)}
+
+    /* STATS */
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)}
+    .stat-cell{padding:15px 18px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .stat-cell:nth-child(2n){border-right:none}
+    .stat-cell:nth-child(n+3){border-bottom:none}
+    .stat-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;display:flex;align-items:center;gap:5px}
+    .stat-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+    .stat-val{font-family:var(--display);font-size:24px;letter-spacing:-0.02em;font-weight:700}
+    .stat-sub{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px}
+
+    /* SECTIONS */
+    .section{padding:18px}
+    .section-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+    .section-lbl-line{flex:1;height:1px;background:var(--border);margin-left:10px}
+
+    /* CHART */
+    .mini-chart{padding:0 18px 18px}
+    .chart-wrap{height:80px;display:flex;align-items:flex-end;gap:4px}
+    .chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+    .chart-bar{width:100%;border-radius:2px 2px 0 0;min-height:2px;transition:height 0.5s ease}
+    .chart-bar-lbl{font-family:var(--mono);font-size:8px;color:var(--muted);white-space:nowrap}
+
+    /* JOB BARS */
+    .job-bar{margin-bottom:18px}
+    .job-bar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .job-bar-name{font-size:12px;font-weight:600}
+    .job-bar-vals{font-family:var(--mono);font-size:10px;color:var(--muted)}
+    .job-bar-track{height:2px;background:var(--bg4);overflow:hidden}
+    .job-bar-fill{height:100%;transition:width 0.7s cubic-bezier(.4,0,.2,1)}
+
+    /* ENTRIES */
+    .entry{display:flex;align-items:stretch;border-bottom:1px solid var(--border);transition:background 0.12s}
+    .entry:last-child{border-bottom:none}
+    .entry:hover{background:rgba(255,255,255,0.02)}
+    .entry-left{width:3px;flex-shrink:0}
+    .entry-main{flex:1;min-width:0;padding:11px 10px 11px 12px;cursor:pointer}
+    .entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+    .entry-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .entry-amounts{text-align:right;flex-shrink:0}
+    .entry-pay{font-family:var(--mono);font-size:12px;font-weight:500}
+    .entry-brut{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:1px}
+    .entry-meta{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .entry-meta-chip{display:inline-flex;align-items:center;gap:3px;background:var(--bg3);border-radius:3px;padding:2px 5px}
+    .entry-addr{color:var(--muted);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+    .entry-del{background:none;border:none;color:var(--muted2);cursor:pointer;padding:11px 12px;display:flex;align-items:center;justify-content:center;transition:color 0.15s;flex-shrink:0}
+    .entry-del:active{color:var(--red)}
+    .entry-del svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+    /* JOB HEADER */
+    .job-header{padding:20px 18px 16px;border-bottom:1px solid var(--border)}
+    .job-header-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+    .job-color-bar{width:3px;height:26px;flex-shrink:0}
+    .job-title{font-family:var(--display);font-size:24px;letter-spacing:-0.02em;font-weight:700}
+    .job-mini-stats{display:flex;gap:0;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+    .job-mini{flex:1;padding:10px 12px;border-right:1px solid var(--border)}
+    .job-mini:last-child{border-right:none}
+    .job-mini-lbl{font-family:var(--mono);font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+    .job-mini-val{font-family:var(--display);font-size:20px;letter-spacing:-0.02em;margin-top:2px;font-weight:700}
+    .job-mini-sub{font-family:var(--mono);font-size:8px;color:var(--muted);margin-top:1px}
+
+    /* TIMER */
+    .timer-strip{margin:14px 18px 0;border:1px solid var(--border2);border-radius:var(--r);overflow:hidden;transition:all 0.2s}
+    .timer-inner{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .timer-display{font-family:var(--display);font-size:34px;letter-spacing:-0.02em;line-height:1;font-weight:700}
+    .timer-label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:2px}
+    .timer-earn{font-family:var(--mono);font-size:10px;color:var(--hotel);margin-top:3px;min-height:14px;transition:opacity 0.3s}
+    .timer-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .timer-btn{padding:7px 13px;border-radius:7px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--mono);font-size:10px;cursor:pointer;transition:all 0.15s;letter-spacing:0.04em}
+    .timer-btn:active{transform:scale(0.96)}
+    .timer-btn.primary{background:var(--text);color:var(--bg);border-color:transparent}
+    .timer-btn.danger{color:var(--red);border-color:rgba(240,96,96,0.25)}
+    .timer-btn.reset{color:var(--muted);padding:7px 10px}
+    .timer-running{background:rgba(0,201,141,0.05);border-color:rgba(0,201,141,0.2)}
+    .timer-pulse{animation:timerPulse 2s ease-in-out infinite}
+    @keyframes timerPulse{0%,100%{opacity:1}50%{opacity:0.7}}
+
+    /* FORM */
+    .form-area{padding:16px 18px;border-bottom:1px solid var(--border)}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .form-full{grid-column:1/-1}
+    .field{display:flex;flex-direction:column;gap:5px;position:relative}
+    .field label{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+    .field input,.field select,.field textarea{background:var(--bg2);border:1px solid var(--border2);border-radius:6px;padding:9px 11px;color:var(--text);font-family:var(--mono);font-size:11px;outline:none;transition:border-color 0.15s;-webkit-appearance:none;width:100%}
+    .field input:focus,.field select:focus{border-color:rgba(255,255,255,0.25)}
+    .field select option{background:#1a1a1f}
+
+    /* AUTOCOMPLETE */
+    .autocomplete-list{position:absolute;top:100%;left:0;right:0;background:var(--bg3);border:1px solid var(--border2);border-top:none;border-radius:0 0 6px 6px;z-index:50;max-height:180px;overflow-y:auto;display:none}
+    .autocomplete-list.open{display:block}
+    .ac-item{padding:9px 11px;font-family:var(--mono);font-size:11px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background 0.1s;border-bottom:1px solid var(--border)}
+    .ac-item:last-child{border-bottom:none}
+    .ac-item:hover,.ac-item.focused{background:var(--bg4)}
+    .ac-item-name{color:var(--text);font-weight:500}
+    .ac-item-addr{color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+    .ac-item-count{font-family:var(--mono);font-size:9px;color:var(--muted2);background:var(--bg5);border-radius:3px;padding:2px 5px;flex-shrink:0}
+    .ac-pin{width:6px;height:6px;border-radius:50%;background:var(--mcdo);flex-shrink:0}
+
+    /* RESTAURANT LIST */
+    .resto-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+    .resto-card-header{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .resto-card-left{display:flex;align-items:center;gap:10px;min-width:0}
+    .resto-dot{width:8px;height:8px;border-radius:50%;background:var(--mcdo);flex-shrink:0}
+    .resto-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .resto-addr-text{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .resto-stats{display:flex;gap:12px;padding:10px 14px;border-top:1px solid var(--border);background:var(--bg3)}
+    .resto-stat-item{display:flex;flex-direction:column;gap:2px}
+    .resto-stat-lbl{font-family:var(--mono);font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em}
+    .resto-stat-val{font-family:var(--mono);font-size:12px;font-weight:500}
+    .resto-del-btn{background:none;border:none;color:var(--muted2);cursor:pointer;padding:4px;flex-shrink:0;transition:color 0.15s}
+    .resto-del-btn:active{color:var(--red)}
+    .resto-del-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+    /* ADD RESTAURANT FORM */
+    .add-resto-form{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:14px;margin-bottom:16px}
+    .add-resto-title{font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px}
+
+    /* BUTTONS */
+    .btn-add{width:100%;padding:12px;border-radius:6px;border:none;font-family:var(--body);font-size:13px;font-weight:600;cursor:pointer;margin-top:10px;letter-spacing:0.01em;transition:opacity 0.15s,transform 0.1s;display:flex;align-items:center;justify-content:center;gap:6px}
+    .btn-add:active{opacity:0.8;transform:scale(0.99)}
+    .btn-add svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+    .btn-sm{padding:7px 12px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--body);font-size:11px;font-weight:500;cursor:pointer;transition:all 0.15s}
+    .btn-sm:active{background:var(--bg4)}
+    .entries-section{padding:18px}
+    .empty{text-align:center;padding:32px 20px;color:var(--muted);font-family:var(--mono);font-size:11px;line-height:1.8}
+
+    /* SETTINGS */
+    .settings-group{border-bottom:1px solid var(--border)}
+    .sg-label{padding:18px 18px 8px;font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em}
+    .settings-row{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--border);gap:12px}
+    .sr-left{display:flex;align-items:center;gap:10px;min-width:0}
+    .sr-icon{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .sr-icon svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .sr-name{font-size:13px;font-weight:500}
+    .sr-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+    .settings-input{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:6px 9px;color:var(--text);font-family:var(--mono);font-size:11px;outline:none;width:76px;text-align:right;transition:border-color 0.15s}
+    .settings-input:focus{border-color:rgba(255,255,255,0.25)}
+    .settings-btn{padding:8px 14px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--body);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.15s;white-space:nowrap}
+    .settings-btn:active{background:var(--bg4)}
+    .settings-btn.danger{color:var(--red);border-color:rgba(240,96,96,0.18)}
+    .settings-btn.save{background:var(--text);color:var(--bg);border-color:transparent}
+    .info-card{margin:14px 18px;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--hotel);border-radius:0 6px 6px 0;padding:10px 12px}
+    .info-card p{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.7}
+    .info-card strong{color:var(--text);font-weight:500}
+    .toggle{width:36px;height:20px;background:var(--bg4);border-radius:10px;position:relative;cursor:pointer;border:1px solid var(--border2);transition:background 0.2s;flex-shrink:0}
+    .toggle.on{background:var(--hotel)}
+    .toggle::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--text);border-radius:50%;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.4)}
+    .toggle.on::after{left:18px}
+
+    /* MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:flex-end;justify-content:center}
+    .modal-overlay.open{display:flex}
+    .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px 16px 0 0;width:100%;max-width:480px;padding:20px 18px 32px;animation:slideUp 0.22s cubic-bezier(.4,0,.2,1)}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal-handle{width:36px;height:3px;background:var(--bg5);border-radius:2px;margin:0 auto 20px}
+    .modal-title{font-family:var(--display);font-size:22px;letter-spacing:-0.02em;font-weight:700;margin-bottom:16px}
+    .modal-form .form-grid{gap:9px;margin-bottom:4px}
+    .modal-btns{display:flex;gap:8px;margin-top:12px}
+    .modal-btn{flex:1;padding:11px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--body);font-size:13px;font-weight:500;cursor:pointer;transition:all 0.15s}
+    .modal-btn.confirm{background:var(--text);color:var(--bg);border-color:transparent}
+    .modal-btn:active{opacity:0.85}
+
+    /* TOAST */
+    .toast{position:fixed;top:68px;left:50%;transform:translateX(-50%) translateY(-8px);background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:8px 16px;border-radius:20px;font-family:var(--mono);font-size:11px;z-index:999;opacity:0;transition:all 0.2s;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:6px}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .toast-dot{width:6px;height:6px;border-radius:50%;background:var(--hotel);flex-shrink:0}
+    .toast.warn .toast-dot{background:var(--red)}
+    .nav-timer-dot{position:absolute;top:4px;right:calc(50% - 14px);width:6px;height:6px;background:var(--hotel);border-radius:50%;display:none;animation:navDotPulse 1.5s ease-in-out infinite}
+    @keyframes navDotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.7)}}
+    .nav-item.timer-active .nav-timer-dot{display:block}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark"><span></span><span></span><span></span></div>
+      WORKLOG
+    </div>
+    <div class="topbar-right">
+      <div class="sync-pill ok" id="sync-pill"><div class="sync-dot"></div><span>SYNC</span></div>
+      <select class="topbar-month" id="global-month" onchange="onMonthChange()"></select>
+    </div>
+  </div>
+
+  <div class="scroll" id="scroll-area">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dash">
+      <div class="dash-hero">
+        <div class="hero-eyebrow">Salaire net estimé</div>
+        <div class="dash-amount" id="dash-total-pay">0<span class="dash-currency">€</span></div>
+        <div class="hero-meta">
+          <div class="hero-chip"><b id="chip-h">0h</b> ce mois</div>
+          <div class="hero-chip"><b id="chip-s">0</b> shifts</div>
+          <div class="hero-chip">brut <b id="chip-brut">0 €</b></div>
+        </div>
+        <div class="projection-bar">
+          <div>
+            <div class="proj-label">Projection fin de mois</div>
+            <div class="proj-val" id="proj-val">— €</div>
+          </div>
+          <div class="proj-divider"></div>
+          <div style="text-align:right">
+            <div class="proj-label">Taux moyen net</div>
+            <div class="proj-val" id="proj-rate">— €/h</div>
+          </div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-lbl"><div class="stat-dot" style="background:var(--mcdo)"></div>McDonald's</div><div class="stat-val" id="dash-mcdo-pay" style="color:var(--mcdo)">0 €</div><div class="stat-sub" id="dash-mcdo-h">0h · 0 shifts</div></div>
+        <div class="stat-cell"><div class="stat-lbl"><div class="stat-dot" style="background:var(--hotel)"></div>Hôtel</div><div class="stat-val" id="dash-hotel-pay" style="color:var(--hotel)">0 €</div><div class="stat-sub" id="dash-hotel-h">0h · 0 shifts</div></div>
+        <div class="stat-cell"><div class="stat-lbl"><div class="stat-dot" style="background:var(--web)"></div>Web Dev</div><div class="stat-val" id="dash-web-pay" style="color:var(--web)">0 €</div><div class="stat-sub" id="dash-web-h">0h · 0 sessions</div></div>
+        <div class="stat-cell"><div class="stat-lbl">Total heures</div><div class="stat-val" id="dash-total-h">0h</div><div class="stat-sub" id="dash-avg">— €/h moy.</div></div>
+      </div>
+      <div class="mini-chart" style="padding-top:18px">
+        <div class="section-lbl">6 derniers mois<div class="section-lbl-line"></div></div>
+        <div class="chart-wrap" id="dash-chart"></div>
+      </div>
+      <div class="section" style="padding-top:4px">
+        <div class="section-lbl">Répartition heures<div class="section-lbl-line"></div></div>
+        <div id="job-bars"></div>
+      </div>
+      <div class="section" style="padding-top:0">
+        <div class="section-lbl">Derniers shifts<div class="section-lbl-line"></div></div>
+        <div id="dash-recent"></div>
+      </div>
+    </div>
+
+    <!-- McDO PAGE -->
+    <div class="page" id="page-mcdo">
+      <div class="job-header">
+        <div class="job-header-top"><div class="job-color-bar" style="background:var(--mcdo)"></div><div class="job-title">McDONALD'S</div></div>
+        <div class="job-mini-stats">
+          <div class="job-mini"><div class="job-mini-lbl">Heures</div><div class="job-mini-val" id="mcdo-h-stat">0h</div></div>
+          <div class="job-mini"><div class="job-mini-lbl">Net</div><div class="job-mini-val" id="mcdo-pay-stat">0 €</div><div class="job-mini-sub" id="mcdo-brut-stat">0 € brut</div></div>
+          <div class="job-mini"><div class="job-mini-lbl">Shifts</div><div class="job-mini-val" id="mcdo-shifts-stat">0</div></div>
+        </div>
+      </div>
+
+      <!-- TIMER -->
+      <div class="timer-strip" id="mcdo-timer-strip">
+        <div class="timer-inner">
+          <div>
+            <div class="timer-label">Chrono shift</div>
+            <div class="timer-display" id="mcdo-timer-disp">00:00:00</div>
+            <div class="timer-earn" id="mcdo-timer-earn"></div>
+          </div>
+          <div class="timer-btns">
+            <button class="timer-btn reset" id="mcdo-timer-reset" onclick="resetTimer('mcdo')" style="display:none" title="Remettre à 0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.39"/></svg>
+            </button>
+            <button class="timer-btn primary" id="mcdo-timer-btn" onclick="toggleTimer('mcdo')">Démarrer</button>
+            <button class="timer-btn danger" id="mcdo-timer-use" onclick="useTimer('mcdo')" style="display:none">→ Shift</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-area" style="margin-top:14px">
+        <div class="form-grid">
+          <div class="field"><label>Date</label><input type="date" id="mcdo-date"></div>
+          <div class="field">
+            <label>Restaurant</label>
+            <div style="position:relative">
+              <input type="text" id="mcdo-addr" placeholder="Nom ou adresse…" autocomplete="off" oninput="acInput()" onfocus="acInput()" onkeydown="acKey(event)">
+              <div class="autocomplete-list" id="ac-list"></div>
+            </div>
+          </div>
+          <div class="field"><label>Début</label><input type="time" id="mcdo-start"></div>
+          <div class="field"><label>Fin</label><input type="time" id="mcdo-end"></div>
+          <div class="field"><label>Taux €/h brut</label><input type="number" id="mcdo-rate" step="0.01"></div>
+          <div class="field"><label>Note</label><input type="text" id="mcdo-note" placeholder="optionnel"></div>
+        </div>
+        <button class="btn-add" style="background:var(--mcdo);color:#000" onclick="addEntry('mcdo')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Ajouter le shift
+        </button>
+      </div>
+
+      <!-- RESTAURANTS TAB -->
+      <div class="entries-section" id="mcdo-restos-section">
+        <div class="section-lbl">Mes restaurants<div class="section-lbl-line"></div></div>
+        <div class="add-resto-form" id="add-resto-form-wrap">
+          <div class="add-resto-title">Ajouter un restaurant</div>
+          <div class="form-grid">
+            <div class="field form-full"><label>Nom du restaurant</label><input type="text" id="new-resto-name" placeholder="ex: McDonald's Nation"></div>
+            <div class="field form-full"><label>Adresse complète</label><input type="text" id="new-resto-addr" placeholder="ex: 17 place de la Nation, 75011 Paris"></div>
+          </div>
+          <button class="btn-sm" style="margin-top:10px;width:100%" onclick="addResto()">+ Enregistrer</button>
+        </div>
+        <div id="mcdo-restos-list"></div>
+      </div>
+
+      <div class="entries-section" style="padding-top:0">
+        <div class="section-lbl">Historique du mois<div class="section-lbl-line"></div></div>
+        <div id="mcdo-list"></div>
+      </div>
+    </div>
+
+    <!-- HOTEL PAGE -->
+    <div class="page" id="page-hotel">
+      <div class="job-header">
+        <div class="job-header-top"><div class="job-color-bar" style="background:var(--hotel)"></div><div class="job-title">HÔTEL FÉLICITÉ</div></div>
+        <div class="job-mini-stats">
+          <div class="job-mini"><div class="job-mini-lbl">Heures</div><div class="job-mini-val" id="hotel-h-stat">0h</div></div>
+          <div class="job-mini"><div class="job-mini-lbl">Net</div><div class="job-mini-val" id="hotel-pay-stat">0 €</div><div class="job-mini-sub" id="hotel-brut-stat">0 € brut</div></div>
+          <div class="job-mini"><div class="job-mini-lbl">Shifts</div><div class="job-mini-val" id="hotel-shifts-stat">0</div></div>
+        </div>
+      </div>
+      <div class="timer-strip" id="hotel-timer-strip">
+        <div class="timer-inner">
+          <div>
+            <div class="timer-label">Chrono shift</div>
+            <div class="timer-display" id="hotel-timer-disp">00:00:00</div>
+            <div class="timer-earn" id="hotel-timer-earn" style="color:var(--hotel)"></div>
+          </div>
+          <div class="timer-btns">
+            <button class="timer-btn reset" id="hotel-timer-reset" onclick="resetTimer('hotel')" style="display:none" title="Remettre à 0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.39"/></svg>
+            </button>
+            <button class="timer-btn primary" id="hotel-timer-btn" onclick="toggleTimer('hotel')">Démarrer</button>
+            <button class="timer-btn danger" id="hotel-timer-use" onclick="useTimer('hotel')" style="display:none">→ Shift</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-area" style="margin-top:14px">
+        <div class="form-grid">
+          <div class="field"><label>Date</label><input type="date" id="hotel-date"></div>
+          <div class="field"><label>Type</label><select id="hotel-type"><option value="nuit">Nuit</option><option value="jour">Jour</option><option value="weekend">Week-end</option></select></div>
+          <div class="field"><label>Début</label><input type="time" id="hotel-start"></div>
+          <div class="field"><label>Fin</label><input type="time" id="hotel-end"></div>
+          <div class="field"><label>Taux €/h brut</label><input type="number" id="hotel-rate" step="0.01"></div>
+          <div class="field"><label>Note</label><input type="text" id="hotel-note" placeholder="optionnel"></div>
+        </div>
+        <button class="btn-add" style="background:var(--hotel);color:#000" onclick="addEntry('hotel')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Ajouter le shift
+        </button>
+      </div>
+      <div class="entries-section"><div class="section-lbl">Historique<div class="section-lbl-line"></div></div><div id="hotel-list"></div></div>
+    </div>
+
+    <!-- WEB PAGE -->
+    <div class="page" id="page-web">
+      <div class="job-header">
+        <div class="job-header-top"><div class="job-color-bar" style="background:var(--web)"></div><div class="job-title">WEB DEV</div></div>
+        <div class="job-mini-stats">
+          <div class="job-mini"><div class="job-mini-lbl">Heures</div><div class="job-mini-val" id="web-h-stat">0h</div></div>
+          <div class="job-mini"><div class="job-mini-lbl">Net</div><div class="job-mini-val" id="web-pay-stat">0 €</div><div class="job-mini-sub" id="web-brut-stat">0 € brut</div></div>
+          <div class="job-mini"><div class="job-mini-lbl">Sessions</div><div class="job-mini-val" id="web-shifts-stat">0</div></div>
+        </div>
+      </div>
+      <div class="timer-strip" id="web-timer-strip">
+        <div class="timer-inner">
+          <div>
+            <div class="timer-label">Chrono session</div>
+            <div class="timer-display" id="web-timer-disp">00:00:00</div>
+            <div class="timer-earn" id="web-timer-earn" style="color:var(--web)"></div>
+          </div>
+          <div class="timer-btns">
+            <button class="timer-btn reset" id="web-timer-reset" onclick="resetTimer('web')" style="display:none" title="Remettre à 0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.39"/></svg>
+            </button>
+            <button class="timer-btn primary" id="web-timer-btn" onclick="toggleTimer('web')">Démarrer</button>
+            <button class="timer-btn danger" id="web-timer-use" onclick="useTimer('web')" style="display:none">→ Session</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-area" style="margin-top:14px">
+        <div class="form-grid">
+          <div class="field"><label>Date</label><input type="date" id="web-date"></div>
+          <div class="field"><label>Client / Projet</label><input type="text" id="web-addr" placeholder="ex: Hôtel Félicité"></div>
+          <div class="field"><label>Début</label><input type="time" id="web-start"></div>
+          <div class="field"><label>Fin</label><input type="time" id="web-end"></div>
+          <div class="field"><label>Taux €/h brut</label><input type="number" id="web-rate" step="0.01"></div>
+          <div class="field form-full"><label>Description</label><input type="text" id="web-note" placeholder="ex: refonte galerie, SEO..."></div>
+        </div>
+        <button class="btn-add" style="background:var(--web);color:#fff" onclick="addEntry('web')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Ajouter la session
+        </button>
+      </div>
+      <div class="entries-section"><div class="section-lbl">Historique<div class="section-lbl-line"></div></div><div id="web-list"></div></div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="page" id="page-settings">
+      <div class="settings-group">
+        <div class="sg-label">Taux horaires brut par défaut</div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:rgba(240,165,0,0.1);color:var(--mcdo)">
+              <svg viewBox="0 0 24 24"><path d="M3 12L7 4l5 7 5-7 4 8"/><path d="M3 12v7h18v-7"/></svg>
+            </div>
+            <div><div class="sr-name">McDonald's</div><div class="sr-sub">intérimaire</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px"><input class="settings-input" type="number" id="set-mcdo" step="0.01"><span style="font-size:10px;color:var(--muted);font-family:var(--mono)">€/h</span></div>
+        </div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:rgba(0,201,141,0.1);color:var(--hotel)">
+              <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="1"/><path d="M16 7V5a2 2 0 00-8 0v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+            </div>
+            <div><div class="sr-name">Hôtel Félicité</div><div class="sr-sub">réceptionniste nuit</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px"><input class="settings-input" type="number" id="set-hotel" step="0.01"><span style="font-size:10px;color:var(--muted);font-family:var(--mono)">€/h</span></div>
+        </div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:rgba(139,127,245,0.1);color:var(--web)">
+              <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </div>
+            <div><div class="sr-name">Web Dev</div><div class="sr-sub">freelance</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px"><input class="settings-input" type="number" id="set-web" step="0.01"><span style="font-size:10px;color:var(--muted);font-family:var(--mono)">€/h</span></div>
+        </div>
+        <div class="settings-row"><span></span><button class="settings-btn save" onclick="saveSettings()">Sauvegarder</button></div>
+      </div>
+      <div class="info-card">
+        <p>Net = Brut × <strong id="info-net-rate">0.79</strong> — cotisations sociales ~21%<br>Taux de référence : <strong>12.02 €/h brut</strong> (SMIC+)</p>
+      </div>
+      <div class="settings-group">
+        <div class="sg-label">Cotisations sociales</div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:var(--bg3);color:var(--muted)">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M12 8v4l3 3"/></svg>
+            </div>
+            <div><div class="sr-name">Taux de déduction</div><div class="sr-sub">charges sur salaire brut</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px">
+            <input class="settings-input" type="number" id="set-cot" step="0.5" min="10" max="35" style="width:56px">
+            <span style="font-size:10px;color:var(--muted);font-family:var(--mono)">%</span>
+          </div>
+        </div>
+        <div class="settings-row"><span></span><button class="settings-btn save" onclick="saveSettings()">Sauvegarder</button></div>
+      </div>
+      <div class="settings-group">
+        <div class="sg-label">Affichage</div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:var(--bg3);color:var(--muted)">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <div><div class="sr-name">Afficher brut</div><div class="sr-sub">montant brut sous chaque entrée</div></div>
+          </div>
+          <div class="toggle on" id="toggle-brut" onclick="togglePref('brut')"></div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="sg-label">Données</div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:var(--bg3);color:var(--muted)">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <div><div class="sr-name">Exporter JSON</div><div class="sr-sub">sauvegarde complète</div></div>
+          </div>
+          <button class="settings-btn" onclick="exportData()">JSON</button>
+        </div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:var(--bg3);color:var(--muted)">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </div>
+            <div><div class="sr-name">Exporter CSV</div><div class="sr-sub">ouvrir dans Excel</div></div>
+          </div>
+          <button class="settings-btn" onclick="exportCSV()">CSV</button>
+        </div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:var(--bg3);color:var(--muted)">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div><div class="sr-name">Importer JSON</div><div class="sr-sub">restaurer une sauvegarde</div></div>
+          </div>
+          <label class="settings-btn" style="cursor:pointer">Importer<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+        </div>
+        <div class="settings-row">
+          <div class="sr-left">
+            <div class="sr-icon" style="background:rgba(240,96,96,0.08);color:var(--red)">
+              <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            </div>
+            <div><div class="sr-name" style="color:var(--red)">Effacer tout</div><div class="sr-sub">irréversible</div></div>
+          </div>
+          <button class="settings-btn danger" onclick="clearAll()">Effacer</button>
+        </div>
+      </div>
+      <div style="padding:20px 18px;text-align:center">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--muted2);line-height:2">WORKLOG v3 · localStorage · PWA-ready</div>
+      </div>
+    </div>
+
+  </div><!-- end scroll -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-dash" onclick="goTo('dash')">
+      <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="nav-label">Tableau</span>
+    </button>
+    <button class="nav-item" id="nav-mcdo" onclick="goTo('mcdo')">
+      <div class="nav-timer-dot"></div>
+      <svg class="nav-svg" viewBox="0 0 24 24"><path d="M3 12L7 4l5 7 5-7 4 8"/><path d="M3 12v7a1 1 0 001 1h16a1 1 0 001-1v-7"/></svg>
+      <span class="nav-label">McDo</span>
+    </button>
+    <button class="nav-item" id="nav-hotel" onclick="goTo('hotel')">
+      <div class="nav-timer-dot"></div>
+      <svg class="nav-svg" viewBox="0 0 24 24"><path d="M3 22V8l9-6 9 6v14"/><path d="M9 22V12h6v10"/></svg>
+      <span class="nav-label">Hôtel</span>
+    </button>
+    <button class="nav-item" id="nav-web" onclick="goTo('web')">
+      <div class="nav-timer-dot"></div>
+      <svg class="nav-svg" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <span class="nav-label">Web</span>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="goTo('settings')">
+      <svg class="nav-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span class="nav-label">Réglages</span>
+    </button>
+  </nav>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal" onclick="closeEditModal(event)">
+  <div class="modal modal-form">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="edit-modal-title">MODIFIER</div>
+    <div class="form-grid" id="edit-fields"></div>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="closeEditModal()">Annuler</button>
+      <button class="modal-btn confirm" onclick="confirmEdit()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+const SK = 'worklog_v3';
+const JC = {mcdo:'#f0a500',hotel:'#00c98d',web:'#8b7ff5'};
+const JN = {mcdo:"McDonald's",hotel:'Hôtel Félicité',web:'Web Dev'};
+
+let D = {entries:[], restaurants:[], s:{mcdo:12.02,hotel:12.02,web:35.0}, prefs:{brut:true}, cot:21};
+let currentPage = 'dash';
+let editId = null;
+let acFocusIdx = -1;
+const timers = {
+  mcdo:{running:false,start:null,elapsed:0,iv:null},
+  hotel:{running:false,start:null,elapsed:0,iv:null},
+  web:{running:false,start:null,elapsed:0,iv:null}
+};
+
+function load(){
+  try{
+    const r = JSON.parse(localStorage.getItem(SK));
+    if(r && r.entries){
+      D = r;
+      if(!D.prefs) D.prefs = {brut:true};
+      if(!D.restaurants) D.restaurants = [];
+      if(!D.cot) D.cot = 21;
+    }
+  }catch{}
+}
+function save(){
+  try{ localStorage.setItem(SK, JSON.stringify(D)); }catch{}
+}
+function netPay(b){ return Math.round(b*(1-D.cot/100)*100)/100; }
+load();
+
+// ── MONTHS ──
+function allMonths(){
+  const s = new Set();
+  D.entries.forEach(e => s.add(e.date.slice(0,7)));
+  s.add(new Date().toISOString().slice(0,7));
+  return [...s].sort().reverse();
+}
+function curMonth(){ return document.getElementById('global-month').value || new Date().toISOString().slice(0,7); }
+
+function buildMonthSelect(){
+  const sel = document.getElementById('global-month');
+  const cur = sel.value || new Date().toISOString().slice(0,7);
+  sel.innerHTML = allMonths().map(m => {
+    const [y,mo] = m.split('-');
+    const lbl = new Date(y, mo-1).toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}).toUpperCase();
+    return `<option value="${m}"${m===cur?' selected':''}>${lbl}</option>`;
+  }).join('');
+}
+
+// ── NAV ──
+function goTo(page){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.getElementById('nav-'+page).classList.add('active');
+  document.getElementById('scroll-area').scrollTop = 0;
+  currentPage = page;
+  closeAc();
+  if(page==='dash') renderDash();
+  else if(['mcdo','hotel','web'].includes(page)) renderJob(page);
+  else if(page==='settings') renderSettings();
+}
+
+function onMonthChange(){
+  buildMonthSelect();
+  if(currentPage==='dash') renderDash();
+  else if(['mcdo','hotel','web'].includes(currentPage)) renderJob(currentPage);
+}
+
+// ── UTILS ──
+function calcH(s,e){
+  if(!s||!e) return 0;
+  const [sh,sm] = s.split(':').map(Number);
+  const [eh,em] = e.split(':').map(Number);
+  let m = (eh*60+em)-(sh*60+sm);
+  if(m<=0) m+=1440;
+  return Math.round(m/60*100)/100;
+}
+function fmtDate(d){ return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); }
+function fmt2(n){ return String(Math.floor(n)).padStart(2,'0'); }
+
+// ── RESTAURANTS ──
+function addResto(){
+  const name = document.getElementById('new-resto-name').value.trim();
+  const addr = document.getElementById('new-resto-addr').value.trim();
+  if(!name){ toast('Ajoute un nom de restaurant','warn'); return; }
+  D.restaurants.push({id: Date.now(), name, addr});
+  save();
+  document.getElementById('new-resto-name').value = '';
+  document.getElementById('new-resto-addr').value = '';
+  renderRestos();
+  toast('Restaurant enregistré');
+}
+
+function deleteResto(id){
+  D.restaurants = D.restaurants.filter(r => r.id !== id);
+  save();
+  renderRestos();
+}
+
+function renderRestos(){
+  const el = document.getElementById('mcdo-restos-list');
+  if(!D.restaurants.length){
+    el.innerHTML = '<div class="empty" style="padding:16px 0;text-align:left">Aucun restaurant enregistré.<br>Ajoute-en un ci-dessus pour l\'autocomplétion.</div>';
+    return;
+  }
+  el.innerHTML = D.restaurants.map(r => {
+    const shifts = D.entries.filter(e => e.job==='mcdo' && e.addr===r.name).length;
+    const hours = D.entries.filter(e => e.job==='mcdo' && e.addr===r.name).reduce((a,e)=>a+e.hours,0);
+    return `<div class="resto-card">
+      <div class="resto-card-header">
+        <div class="resto-card-left">
+          <div class="resto-dot"></div>
+          <div style="min-width:0">
+            <div class="resto-name">${r.name}</div>
+            ${r.addr?`<div class="resto-addr-text">${r.addr}</div>`:''}
+          </div>
+        </div>
+        <button class="resto-del-btn" onclick="deleteResto(${r.id})">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      ${shifts>0?`<div class="resto-stats">
+        <div class="resto-stat-item"><div class="resto-stat-lbl">Shifts</div><div class="resto-stat-val">${shifts}</div></div>
+        <div class="resto-stat-item"><div class="resto-stat-lbl">Heures</div><div class="resto-stat-val">${hours.toFixed(1)}h</div></div>
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ── AUTOCOMPLETE ──
+function acInput(){
+  const val = document.getElementById('mcdo-addr').value.toLowerCase();
+  const list = document.getElementById('ac-list');
+  acFocusIdx = -1;
+  if(!D.restaurants.length){ list.classList.remove('open'); return; }
+  const filtered = D.restaurants.filter(r =>
+    r.name.toLowerCase().includes(val) || r.addr.toLowerCase().includes(val)
+  );
+  if(!filtered.length){ list.classList.remove('open'); return; }
+  list.innerHTML = filtered.map((r,i) => {
+    const shiftCount = D.entries.filter(e => e.job==='mcdo' && e.addr===r.name).length;
+    return `<div class="ac-item" data-idx="${i}" data-name="${r.name}" onmousedown="acSelect('${r.name.replace(/'/g,"\\'")}')">
+      <div class="ac-pin"></div>
+      <div style="min-width:0;flex:1">
+        <div class="ac-item-name">${r.name}</div>
+        ${r.addr?`<div class="ac-item-addr">${r.addr}</div>`:''}
+      </div>
+      ${shiftCount>0?`<div class="ac-item-count">${shiftCount} shift${shiftCount>1?'s':''}</div>`:''}
+    </div>`;
+  }).join('');
+  list.classList.add('open');
+}
+
+function acSelect(name){
+  document.getElementById('mcdo-addr').value = name;
+  closeAc();
+}
+
+function closeAc(){
+  document.getElementById('ac-list').classList.remove('open');
+  acFocusIdx = -1;
+}
+
+function acKey(e){
+  const list = document.getElementById('ac-list');
+  const items = list.querySelectorAll('.ac-item');
+  if(!items.length) return;
+  if(e.key==='ArrowDown'){
+    e.preventDefault();
+    acFocusIdx = Math.min(acFocusIdx+1, items.length-1);
+    items.forEach((it,i) => it.classList.toggle('focused', i===acFocusIdx));
+  } else if(e.key==='ArrowUp'){
+    e.preventDefault();
+    acFocusIdx = Math.max(acFocusIdx-1, 0);
+    items.forEach((it,i) => it.classList.toggle('focused', i===acFocusIdx));
+  } else if(e.key==='Enter' && acFocusIdx>=0){
+    e.preventDefault();
+    acSelect(items[acFocusIdx].dataset.name);
+  } else if(e.key==='Escape'){
+    closeAc();
+  }
+}
+
+document.addEventListener('click', e => {
+  if(!e.target.closest('#mcdo-addr') && !e.target.closest('#ac-list')) closeAc();
+});
+
+// ── TIMER ──
+function updateTimerEarn(job){
+  const t = timers[job];
+  const earnEl = document.getElementById(job+'-timer-earn');
+  if(!earnEl) return;
+  if(t.elapsed < 60){ earnEl.textContent = ''; return; }
+  const hourlyBrut = D.s[job];
+  const earned = netPay(hourlyBrut * t.elapsed / 3600);
+  earnEl.textContent = '≈ +' + earned.toFixed(2) + ' € net gagné';
+}
+
+function toggleTimer(job){
+  const t = timers[job];
+  const btn = document.getElementById(job+'-timer-btn');
+  const useBtn = document.getElementById(job+'-timer-use');
+  const resetBtn = document.getElementById(job+'-timer-reset');
+  const strip = document.getElementById(job+'-timer-strip');
+  const disp = document.getElementById(job+'-timer-disp');
+  if(!t.running){
+    t.start = Date.now() - t.elapsed*1000;
+    t.running = true;
+    strip.classList.add('timer-running');
+    disp.classList.add('timer-pulse');
+    btn.textContent = 'Pause';
+    btn.className = 'timer-btn';
+    useBtn.style.display = 'block';
+    resetBtn.style.display = 'flex';
+    // Update nav dot
+    document.getElementById('nav-'+job).classList.add('timer-active');
+    t.iv = setInterval(()=>{
+      t.elapsed = (Date.now()-t.start)/1000;
+      const h = Math.floor(t.elapsed/3600);
+      const m = Math.floor((t.elapsed%3600)/60);
+      const s = Math.floor(t.elapsed%60);
+      disp.textContent = fmt2(h)+':'+fmt2(m)+':'+fmt2(s);
+      updateTimerEarn(job);
+    },1000);
+  } else {
+    clearInterval(t.iv); t.running = false;
+    strip.classList.remove('timer-running');
+    disp.classList.remove('timer-pulse');
+    btn.textContent = 'Reprendre';
+    btn.className = 'timer-btn primary';
+    // Keep nav dot while paused (has elapsed time)
+  }
+}
+
+function resetTimer(job){
+  const t = timers[job];
+  if(t.elapsed > 0 && !confirm('Remettre le chrono à zéro ?')) return;
+  clearInterval(t.iv);
+  t.elapsed = 0; t.running = false; t.start = null;
+  document.getElementById(job+'-timer-disp').textContent = '00:00:00';
+  document.getElementById(job+'-timer-disp').classList.remove('timer-pulse');
+  document.getElementById(job+'-timer-btn').textContent = 'Démarrer';
+  document.getElementById(job+'-timer-btn').className = 'timer-btn primary';
+  document.getElementById(job+'-timer-use').style.display = 'none';
+  document.getElementById(job+'-timer-reset').style.display = 'none';
+  document.getElementById(job+'-timer-strip').classList.remove('timer-running');
+  document.getElementById(job+'-timer-earn').textContent = '';
+  document.getElementById('nav-'+job).classList.remove('timer-active');
+}
+
+function useTimer(job){
+  const t = timers[job];
+  clearInterval(t.iv);
+  const secs = Math.floor(t.elapsed);
+  if(secs<60){ toast('Chrono trop court','warn'); return; }
+  const endMs = Date.now();
+  const startMs = endMs - secs*1000;
+  const toHHMM = d => `${fmt2(d.getHours())}:${fmt2(d.getMinutes())}`;
+  document.getElementById(job+'-start').value = toHHMM(new Date(startMs));
+  document.getElementById(job+'-end').value = toHHMM(new Date(endMs));
+  document.getElementById(job+'-date').value = new Date().toISOString().slice(0,10);
+  t.elapsed=0; t.running=false; t.start=null;
+  document.getElementById(job+'-timer-disp').textContent='00:00:00';
+  document.getElementById(job+'-timer-disp').classList.remove('timer-pulse');
+  document.getElementById(job+'-timer-btn').textContent='Démarrer';
+  document.getElementById(job+'-timer-btn').className='timer-btn primary';
+  document.getElementById(job+'-timer-use').style.display='none';
+  document.getElementById(job+'-timer-reset').style.display='none';
+  document.getElementById(job+'-timer-strip').classList.remove('timer-running');
+  document.getElementById(job+'-timer-earn').textContent='';
+  document.getElementById('nav-'+job).classList.remove('timer-active');
+  toast('Heures copiées dans le formulaire');
+  // Scroll to form
+  document.getElementById('scroll-area').scrollTop = 160;
+}
+
+// ── ADD ENTRY ──
+function addEntry(job){
+  const date = document.getElementById(job+'-date').value;
+  const start = document.getElementById(job+'-start').value;
+  const end = document.getElementById(job+'-end').value;
+  if(!date||!start||!end){ toast('Remplis date + horaires','warn'); return; }
+  const rate = parseFloat(document.getElementById(job+'-rate').value) || D.s[job];
+  const note = document.getElementById(job+'-note').value.trim();
+  const addrEl = job==='hotel' ? document.getElementById('hotel-type') : document.getElementById(job+'-addr');
+  const addr = addrEl ? addrEl.value.trim() : '';
+  const hours = calcH(start, end);
+  const payBrut = Math.round(hours*rate*100)/100;
+  const payNet = netPay(payBrut);
+  D.entries.unshift({id:Date.now(), job, date, start, end, hours, rate, payBrut, payNet, note, addr});
+  save();
+  document.getElementById(job+'-start').value='';
+  document.getElementById(job+'-end').value='';
+  document.getElementById(job+'-note').value='';
+  if(job!=='hotel') document.getElementById(job+'-addr').value='';
+  buildMonthSelect();
+  renderJob(job);
+  toast(`+${hours.toFixed(1)}h · ${payNet.toFixed(2)} € net`);
+}
+
+function deleteEntry(id){
+  D.entries = D.entries.filter(e => e.id!==id);
+  save();
+  buildMonthSelect();
+  if(currentPage==='dash') renderDash(); else renderJob(currentPage);
+}
+
+// ── EDIT MODAL ──
+function openEdit(id){
+  const e = D.entries.find(x => x.id===id);
+  if(!e) return;
+  editId = id;
+  document.getElementById('edit-modal-title').textContent = 'MODIFIER · '+JN[e.job].toUpperCase();
+  const restoOpts = e.job==='mcdo' ? D.restaurants.map(r=>`<option value="${r.name}"${r.name===e.addr?' selected':''}>${r.name}</option>`).join('') : '';
+  const addrField = e.job==='mcdo'
+    ? `<div class="field form-full"><label>Restaurant</label><input type="text" id="ed-addr" value="${e.addr||''}" list="ed-resto-list" autocomplete="off"><datalist id="ed-resto-list">${restoOpts}</datalist></div>`
+    : e.job==='hotel'
+    ? `<div class="field form-full"><label>Type</label><select id="ed-addr"><option value="nuit"${e.addr==='nuit'?' selected':''}>Nuit</option><option value="jour"${e.addr==='jour'?' selected':''}>Jour</option><option value="weekend"${e.addr==='weekend'?' selected':''}>Week-end</option></select></div>`
+    : `<div class="field form-full"><label>Client</label><input type="text" id="ed-addr" value="${e.addr||''}"></div>`;
+  document.getElementById('edit-fields').innerHTML = `
+    <div class="field"><label>Date</label><input type="date" id="ed-date" value="${e.date}"></div>
+    <div class="field"><label>Taux €/h brut</label><input type="number" id="ed-rate" step="0.01" value="${e.rate}"></div>
+    <div class="field"><label>Début</label><input type="time" id="ed-start" value="${e.start}"></div>
+    <div class="field"><label>Fin</label><input type="time" id="ed-end" value="${e.end}"></div>
+    ${addrField}
+    <div class="field form-full"><label>Note</label><input type="text" id="ed-note" value="${e.note||''}"></div>
+  `;
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function closeEditModal(ev){
+  if(!ev || ev.target===document.getElementById('edit-modal'))
+    document.getElementById('edit-modal').classList.remove('open');
+}
+
+function confirmEdit(){
+  const e = D.entries.find(x => x.id===editId);
+  if(!e) return;
+  e.date = document.getElementById('ed-date').value || e.date;
+  e.start = document.getElementById('ed-start').value || e.start;
+  e.end = document.getElementById('ed-end').value || e.end;
+  e.rate = parseFloat(document.getElementById('ed-rate').value) || e.rate;
+  e.note = document.getElementById('ed-note').value.trim();
+  e.addr = document.getElementById('ed-addr') ? document.getElementById('ed-addr').value.trim() : e.addr;
+  e.hours = calcH(e.start, e.end);
+  e.payBrut = Math.round(e.hours*e.rate*100)/100;
+  e.payNet = netPay(e.payBrut);
+  save();
+  document.getElementById('edit-modal').classList.remove('open');
+  buildMonthSelect();
+  if(currentPage==='dash') renderDash(); else renderJob(currentPage);
+  toast('Entrée modifiée');
+}
+
+// ── RENDER DASHBOARD ──
+function renderDash(){
+  const m = curMonth();
+  const jobs = ['mcdo','hotel','web'];
+  let tH=0, tP=0, tPB=0, tS=0;
+  const jd = {};
+  jobs.forEach(j => {
+    const es = monthEntries(j,m);
+    const h = es.reduce((a,e)=>a+e.hours,0);
+    const p = es.reduce((a,e)=>a+(e.payNet||netPay(e.payBrut||e.pay||0)),0);
+    const pb = es.reduce((a,e)=>a+(e.payBrut||e.pay||0),0);
+    jd[j] = {h,p,pb,n:es.length};
+    tH+=h; tP+=p; tPB+=pb; tS+=es.length;
+  });
+  document.getElementById('dash-total-pay').innerHTML = tP.toFixed(2)+'<span class="dash-currency">€</span>';
+  document.getElementById('chip-h').textContent = tH.toFixed(1)+'h';
+  document.getElementById('chip-s').textContent = tS;
+  document.getElementById('chip-brut').textContent = tPB.toFixed(2)+' €';
+  document.getElementById('dash-total-h').textContent = tH.toFixed(1)+'h';
+  document.getElementById('dash-avg').textContent = tH>0 ? (tP/tH).toFixed(2)+' €/h net moy.' : '— €/h moy.';
+  ['mcdo','hotel','web'].forEach(j => {
+    document.getElementById('dash-'+j+'-pay').textContent = jd[j].p.toFixed(2)+' €';
+    const lbl = j==='web'?'sessions':'shifts';
+    document.getElementById('dash-'+j+'-h').textContent = jd[j].h.toFixed(1)+'h · '+jd[j].n+' '+lbl;
+  });
+  // Projection
+  const today = new Date();
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth()+1, 0).getDate();
+  const day = today.getDate();
+  const [my, mm] = m.split('-');
+  const isCur = parseInt(my)===today.getFullYear() && parseInt(mm)-1===today.getMonth();
+  if(isCur && tS>0 && day<daysInMonth){
+    document.getElementById('proj-val').textContent = Math.round(tP/day*daysInMonth)+' €';
+  } else {
+    document.getElementById('proj-val').textContent = tP.toFixed(0)+' €';
+  }
+  document.getElementById('proj-rate').textContent = tH>0 ? (tP/tH).toFixed(2)+' €/h' : '—';
+  // 6-month chart
+  const months6 = allMonths().slice(0,6).reverse();
+  const maxNet = Math.max(...months6.map(mo => {
+    const es = D.entries.filter(e => e.date.slice(0,7)===mo);
+    return es.reduce((a,e)=>a+(e.payNet||netPay(e.payBrut||e.pay||0)),0);
+  }), 1);
+  document.getElementById('dash-chart').innerHTML = months6.map(mo => {
+    const es = D.entries.filter(e => e.date.slice(0,7)===mo);
+    const net = es.reduce((a,e)=>a+(e.payNet||netPay(e.payBrut||e.pay||0)),0);
+    const pct = Math.round(net/maxNet*100);
+    const [y,mmm] = mo.split('-');
+    const lbl = new Date(y,parseInt(mmm)-1).toLocaleDateString('fr-FR',{month:'short'}).toUpperCase().slice(0,3);
+    const isCurBar = mo===m;
+    return `<div class="chart-bar-wrap">
+      <div class="chart-bar" style="height:${Math.max(pct,2)}%;background:${isCurBar?'var(--hotel)':'var(--bg4)'}"></div>
+      <div class="chart-bar-lbl" style="color:${isCurBar?'var(--text)':'var(--muted)'}">${lbl}</div>
+    </div>`;
+  }).join('');
+  // Job bars
+  const maxH = Math.max(...jobs.map(j=>jd[j].h),1);
+  document.getElementById('job-bars').innerHTML = jobs.map(j=>`
+    <div class="job-bar">
+      <div class="job-bar-top">
+        <span class="job-bar-name">${JN[j]}</span>
+        <span class="job-bar-vals">${jd[j].h.toFixed(1)}h · ${jd[j].p.toFixed(0)} € net</span>
+      </div>
+      <div class="job-bar-track"><div class="job-bar-fill" style="width:${Math.round(jd[j].h/maxH*100)}%;background:${JC[j]}"></div></div>
+    </div>
+  `).join('');
+  // Recent entries
+  const recent = D.entries.filter(e => e.date.slice(0,7)===m).slice(0,6);
+  const rEl = document.getElementById('dash-recent');
+  if(!recent.length){ rEl.innerHTML='<div class="empty">Aucun shift ce mois-ci.<br>Ajoute ton premier shift pour commencer.</div>'; return; }
+  rEl.innerHTML = recent.map(e => renderEntryHTML(e, false)).join('');
+}
+
+// ── RENDER JOB ──
+function renderJob(job){
+  const m = curMonth();
+  const es = monthEntries(job, m);
+  const tH = es.reduce((a,e)=>a+e.hours,0);
+  const tP = es.reduce((a,e)=>a+(e.payNet||netPay(e.payBrut||e.pay||0)),0);
+  const tPB = es.reduce((a,e)=>a+(e.payBrut||e.pay||0),0);
+  document.getElementById(job+'-h-stat').textContent = tH.toFixed(1)+'h';
+  document.getElementById(job+'-pay-stat').textContent = tP.toFixed(2)+' €';
+  document.getElementById(job+'-brut-stat').textContent = tPB.toFixed(2)+' € brut';
+  document.getElementById(job+'-shifts-stat').textContent = es.length;
+  document.getElementById(job+'-rate').value = D.s[job];
+  const lEl = document.getElementById(job+'-list');
+  if(!es.length){ lEl.innerHTML='<div class="empty">Aucun shift ce mois-ci.</div>'; }
+  else { lEl.innerHTML = es.map(e => renderEntryHTML(e, true)).join(''); }
+  if(job==='mcdo') renderRestos();
+}
+
+function renderEntryHTML(e, showDel){
+  const net = e.payNet || netPay(e.payBrut||e.pay||0);
+  const brut = e.payBrut || e.pay || 0;
+  const addrLabel = e.job==='mcdo' && e.addr ? `<span class="entry-addr">📍 ${e.addr}</span>` : (e.addr ? `<span>${e.addr}</span>` : '');
+  return `<div class="entry">
+    <div class="entry-left" style="background:${JC[e.job]}"></div>
+    <div class="entry-main" onclick="openEdit(${e.id})">
+      <div class="entry-top">
+        <span class="entry-name">${currentPage==='dash'?JN[e.job]+' · ':''}${fmtDate(e.date)}</span>
+        <div class="entry-amounts">
+          <div class="entry-pay">${net.toFixed(2)} €</div>
+          ${D.prefs.brut?`<div class="entry-brut">${brut.toFixed(2)} brut</div>`:''}
+        </div>
+      </div>
+      <div class="entry-meta">
+        <span class="entry-meta-chip">${e.start}–${e.end}</span>
+        ${e.hours.toFixed(1)}h
+        ${addrLabel}
+        ${e.note?`<span>${e.note}</span>`:''}
+      </div>
+    </div>
+    ${showDel?`<button class="entry-del" onclick="deleteEntry(${e.id})"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`:''}
+  </div>`;
+}
+
+function monthEntries(job, month){ return D.entries.filter(e => e.job===job && e.date.slice(0,7)===month); }
+
+// ── SETTINGS ──
+function renderSettings(){
+  document.getElementById('set-mcdo').value = D.s.mcdo;
+  document.getElementById('set-hotel').value = D.s.hotel;
+  document.getElementById('set-web').value = D.s.web;
+  document.getElementById('set-cot').value = D.cot || 21;
+  document.getElementById('toggle-brut').className = 'toggle'+(D.prefs.brut?' on':'');
+  const netRate = ((1 - (D.cot||21)/100)).toFixed(2);
+  document.getElementById('info-net-rate').textContent = netRate;
+}
+
+function togglePref(k){ D.prefs[k]=!D.prefs[k]; save(); renderSettings(); }
+
+function saveSettings(){
+  D.s.mcdo = parseFloat(document.getElementById('set-mcdo').value) || D.s.mcdo;
+  D.s.hotel = parseFloat(document.getElementById('set-hotel').value) || D.s.hotel;
+  D.s.web = parseFloat(document.getElementById('set-web').value) || D.s.web;
+  const cot = parseFloat(document.getElementById('set-cot').value);
+  if(cot >= 10 && cot <= 35) D.cot = cot;
+  save();
+  renderSettings();
+  toast('Réglages sauvegardés');
+}
+
+function exportData(){
+  const b = new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = `worklog_${curMonth()}.json`;
+  a.click();
+}
+
+function exportCSV(){
+  const headers = ['Date','Job','Début','Fin','Heures','Brut (€)','Net (€)','Note','Lieu'];
+  const rows = D.entries.map(e => [
+    e.date,
+    JN[e.job]||e.job,
+    e.start,
+    e.end,
+    e.hours.toFixed(2),
+    (e.payBrut||e.pay||0).toFixed(2),
+    (e.payNet||netPay(e.payBrut||e.pay||0)).toFixed(2),
+    e.note||'',
+    e.addr||''
+  ]);
+  const csv = [headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const b = new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = `worklog_${curMonth()}.csv`;
+  a.click();
+  toast('CSV exporté');
+}
+
+function importData(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const imported = JSON.parse(e.target.result);
+      if(!imported.entries) throw new Error();
+      if(!confirm(`Importer ${imported.entries.length} entrées ? Les données actuelles seront remplacées.`)) return;
+      D = imported;
+      if(!D.prefs) D.prefs = {brut:true};
+      if(!D.restaurants) D.restaurants = [];
+      if(!D.cot) D.cot = 21;
+      save();
+      buildMonthSelect();
+      renderDash();
+      renderSettings();
+      toast(`${D.entries.length} entrées importées`);
+    }catch{ toast('Fichier JSON invalide','warn'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function clearAll(){
+  if(!confirm('Effacer toutes les données ?')) return;
+  D = {entries:[], restaurants:[], s:{mcdo:12.02,hotel:12.02,web:35.0}, prefs:{brut:true}, cot:21};
+  save(); location.reload();
+}
+
+// ── TOAST ──
+let toastTimer = null;
+function toast(msg, type){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.className = 'toast'+(type==='warn'?' warn':'')+' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ── INIT ──
+const today = new Date().toISOString().slice(0,10);
+['mcdo','hotel','web'].forEach(j => {
+  const el = document.getElementById(j+'-date');
+  if(el) el.value = today;
+});
+document.getElementById('mcdo-rate').value = D.s.mcdo;
+document.getElementById('hotel-rate').value = D.s.hotel;
+document.getElementById('web-rate').value = D.s.web;
+buildMonthSelect();
+renderDash();
+
+// PWA Service Worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
